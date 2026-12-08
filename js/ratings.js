@@ -466,6 +466,7 @@
     return {
       vehicleType: input.vehicleType,
       trailerCount: m.trailerCount,
+      trailerPlatedKg: m.trailerPlatedKg,
       hasData: Boolean(m.vehicle),
       front,
       rear,
