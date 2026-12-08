@@ -139,6 +139,14 @@
     }
     if (t.count > 1) notes.push(rule.notes[0]);
 
+    // Towing without the full code: a learner's licence only works supervised.
+    if (t.count > 0 && (p.includes[input.licenceCode] || []).indexOf(required) === -1) {
+      notes.push(
+        `Only a learner's licence for this? You may drive it only with someone next to you who holds a full licence for it (code ${required} or higher).`
+      );
+      ids.push("reg99-learner-licence");
+    }
+
     const data = { required };
     if (!input.licenceCode) {
       return result("licence", title, "info", `You need code ${required}. ${why}`, ids, notes, data);

@@ -907,6 +907,15 @@
       `Code B covers a trailer with a GVM up to ${kg(lic.lightTrailerMaxKg)}. A heavier trailer needs code EB, as long as the tow vehicle is up to ${kg(lic.lightVehicleMaxKg)}: its tare for a motor car or motor home, its GVM for a goods vehicle. A heavier tow vehicle needs C1, or EC1 with a trailer over ${kg(lic.lightTrailerMaxKg)}.`,
       "The caravan's plated GVM counts, not what it weighs on the day.",
     ], ["reg99-licence-codes", "reg151-plated-gvm"]);
+    const small = kg(lic.lightTrailerMaxKg);
+    const learner = R.get("reg99-learner-licence");
+    answer("faq-learner", [
+      `If you already hold a full code B licence, you may tow a trailer with a GVM up to ${small} on your own, even while you have a learner's licence to move up to EB. Nobody with EB needs to be with you: your B licence covers it.`,
+      `A trailer with a GVM over ${small}: only with someone next to you (or right behind you if they can't sit next to you) who holds a full EB, EC1 or EC licence.`,
+      `If you only have a learner's licence and no full one, you may never drive alone, with or without a trailer. The person next to you needs a full licence for what you're driving: code B is enough with a trailer up to ${small}, EB for a heavier one.`,
+      "The trailer's plated GVM counts, not what it weighs on the day. A small, empty trailer plated above the limit still needs EB.",
+      learner.notes[0],
+    ], ["reg99-learner-licence", "reg99-licence-codes", "reg151-plated-gvm"]);
     answer("faq-brakes", [
       R.get("reg151-trailer-brakes").summary,
       "So a bakkie's factory towing rating doesn't decide it: a trailer on overrun brakes can't have a GVM above the bakkie's tare.",

@@ -274,6 +274,25 @@
       ],
     },
     {
+      id: "reg99-learner-licence",
+      category: "legal",
+      title: "Towing on a learner's licence",
+      summary:
+        "With a learner's licence you may only drive while a supervisor sits next to you (or right behind you if they can't sit next to you). The supervisor must hold a licence, not a learner's, for that class of vehicle: for a trailer GVM over 750 kg that means code EB or higher. Learner's licences come in codes 1, 2 and 3; there is no EB code. A learner's licence takes nothing away from a full licence you already hold: with code B you may still tow a trailer GVM up to 750 kg on your own.",
+      regulation: "National Road Traffic Regulations, reg 99(1), (2)(a) and (4)(a) (reg 99(1)(b) and (4)(a) as substituted by GN R846 of 2014)",
+      sourceUrl: SRC.regs2012.url,
+      sourceLabel: SRC.regs2012.label,
+      moreSources: [src("gnR846")],
+      ...VERIFIED,
+      lastChecked: "2026-12-08",
+      params: {
+        learnerCodeCombinationGcmMaxKg: 3500, // learner's code 2: car + trailer only up to this drawing vehicle GCM
+      },
+      notes: [
+        "Learner's code 2 covers a car and trailer only where the gross combination mass of the drawing vehicle is up to 3 500 kg; code 3 covers any vehicle or combination. Many bakkies have a higher GCM, so ask your DLTC which learner's code to book for towing.",
+      ],
+    },
+    {
       id: "reg99-eb-articulated-myth",
       category: "legal",
       title: "The EB \"3 500 kg GCM\" myth",
@@ -625,6 +644,7 @@
     { text: "What does a motor home's registration certificate show as \"Vehicle category\" and description? The regulations define a motor home, but how one appears on the papers hasn't been checked, nor whether a camper built on a goods vehicle chassis is re-registered as one.", ruleIds: ["def-motor-home", "def-vehicle-type-from-papers"] },
     { text: "For a part-time 4x4 driven in 2WD, which axles count as driving axles under reg 239(3)?", ruleIds: ["reg239-driving-axle"] },
     { text: "With two trailers, does the 750 kg licence threshold apply to the sum of the trailer GVMs? Reg 99 speaks of \"a trailer\".", ruleIds: ["reg99-licence-codes"] },
+    { text: "Which learner's licence code lets someone practise towing a trailer over 750 kg behind a bakkie with a GCM over 3 500 kg? The wording of code 2 points to needing code 3.", ruleIds: ["reg99-learner-licence"] },
     { text: "When towing, where must the 100 km/h (or 80 km/h) sign go: on the tow vehicle, or on the rear of the trailer where it can be seen?", ruleIds: ["reg293-speed-sign"] },
     { text: "Tow ball mass: does the 25–100 kg in compulsory specification VC 8026 bind the person towing (through reg 216), or only the trailer's design? This checker treats 25–100 kg as recommended, not as law, until that's settled.", ruleIds: ["vc8026-towball-limit"] },
     { text: "Have any amendments since the 25th amendment (GN 45901 of February 2022) changed these rules?", ruleIds: [] },
