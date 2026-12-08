@@ -36,116 +36,210 @@
   // ------------------------------------------------------------ the hologram
   // The rig in its own units: the ground is y = 0 and up is negative; the bakkie
   // faces left (x = 0 is its front bumper) and the caravan ends at x = 600.
+  // Proportions follow real vehicles at about 55 units to the metre: a double
+  // cab bakkie (wheelbase 3.1 m, 1.8 m tall, 32" tyres) and a tandem-axle
+  // off-road caravan (body 3.8 m long, 2.65 m tall, high chassis). The tow
+  // ball sits at about 0.55 m.
   var WHEELS = [
-    { x: 62, r: 30 },   // bakkie front
-    { x: 232, r: 30 },  // bakkie rear
-    { x: 500, r: 28 },  // caravan
+    { x: 62, r: 24 },   // bakkie front
+    { x: 232, r: 24 },  // bakkie rear
+    { x: 478, r: 23 },  // caravan, front axle
+    { x: 524, r: 23 },  // caravan, rear axle
   ];
+  var BALL = { x: 334, y: -34 };
   var TAGS = [
-    { x: 62, y: -30, label: "FRONT AXLE", row: 0, fill: 0.58 },
-    { x: 232, y: -30, label: "REAR AXLE", row: 1, fill: 0.74 },
-    { x: 334, y: -40, label: "TOW BALL", row: 0, fill: 0.66 },
-    { x: 500, y: -28, label: "TRAILER AXLE", row: 1, fill: 0.62 },
+    { x: 62, y: -24, label: "FRONT AXLE", row: 0, fill: 0.58 },
+    { x: 232, y: -24, label: "REAR AXLE", row: 1, fill: 0.74 },
+    { x: 334, y: -34, label: "TOW BALL", row: 0, fill: 0.66 },
+    { x: 501, y: -23, label: "TRAILER AXLES", row: 1, fill: 0.62 },
   ];
   var SWEEP = 4.2, CYCLE = 6.6;      // seconds: the beam crosses, then holds
 
+  // A rectangle with rounded corners (windows, doors, hatches).
+  function rrect(ctx, x0, y0, x1, y1, r) {
+    ctx.moveTo(x0 + r, y0);
+    ctx.lineTo(x1 - r, y0);
+    ctx.quadraticCurveTo(x1, y0, x1, y0 + r);
+    ctx.lineTo(x1, y1 - r);
+    ctx.quadraticCurveTo(x1, y1, x1 - r, y1);
+    ctx.lineTo(x0 + r, y1);
+    ctx.quadraticCurveTo(x0, y1, x0, y1 - r);
+    ctx.lineTo(x0, y0 + r);
+    ctx.quadraticCurveTo(x0, y0, x0 + r, y0);
+    ctx.closePath();
+  }
+
+  // An arc on its own (wheel arch flares), starting a new line.
+  function arcLine(ctx, cx, cy, r, a0, a1) {
+    ctx.moveTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
+    ctx.arc(cx, cy, r, a0, a1, false);
+  }
+
+  // The nose and underside every vehicle shares: bumper, grille, bonnet front,
+  // and the wheel arches. nose() starts the outline; under() closes it.
+  function nose(ctx, bonnetY) {
+    ctx.moveTo(6, -20);
+    ctx.lineTo(2, -30);
+    ctx.lineTo(0, -44);
+    ctx.lineTo(2, -54);
+    ctx.lineTo(6, bonnetY + 5);
+    ctx.quadraticCurveTo(10, bonnetY + 1, 22, bonnetY);
+  }
+  function under(ctx) {
+    ctx.lineTo(304, -34);
+    ctx.lineTo(304, -26);
+    ctx.lineTo(296, -22);
+    ctx.lineTo(264, -22);
+    ctx.arc(232, -24, 31, 0, Math.PI, true);
+    ctx.lineTo(93, -24);
+    ctx.arc(62, -24, 31, 0, Math.PI, true);
+    ctx.lineTo(20, -22);
+    ctx.closePath();
+  }
+
+  // Double cab bakkie: bonnet, raked windscreen, four-door cab, load bed.
   function bakkie(ctx) {
-    ctx.moveTo(0, -26);
-    ctx.lineTo(2, -58);
-    ctx.lineTo(14, -70);
-    ctx.lineTo(98, -78);
-    ctx.lineTo(134, -124);
-    ctx.lineTo(202, -126);
-    ctx.lineTo(208, -80);
-    ctx.lineTo(300, -80);
-    ctx.lineTo(302, -30);
-    ctx.lineTo(270, -30);
-    ctx.arc(232, -30, 38, 0, Math.PI, true);
-    ctx.lineTo(100, -30);
-    ctx.arc(62, -30, 38, 0, Math.PI, true);
-    ctx.closePath();
+    nose(ctx, -67);
+    ctx.lineTo(84, -71);
+    ctx.lineTo(90, -73);
+    ctx.lineTo(120, -98);
+    ctx.quadraticCurveTo(124, -101, 132, -101);
+    ctx.lineTo(200, -101);
+    ctx.quadraticCurveTo(207, -101, 208, -95);
+    ctx.lineTo(210, -70);
+    ctx.lineTo(214, -69);
+    ctx.lineTo(298, -69);
+    ctx.lineTo(301, -66);
+    ctx.lineTo(302, -38);
+    under(ctx);
   }
 
-  function caravan(ctx) {
-    ctx.moveTo(392, -28);
-    ctx.lineTo(392, -120);
-    ctx.quadraticCurveTo(394, -142, 418, -142);
-    ctx.lineTo(578, -142);
-    ctx.quadraticCurveTo(600, -142, 600, -120);
-    ctx.lineTo(600, -28);
-    ctx.lineTo(536, -28);
-    ctx.arc(500, -28, 36, 0, Math.PI, true);
-    ctx.closePath();
-  }
-
-  // The live rig diagram draws a sedan or a motor home instead of the bakkie
-  // when that's the vehicle type; same wheels, same tow ball.
+  // The live rig diagram draws an SUV (a motor car) or a motor home instead
+  // of the bakkie when that's the vehicle type; same wheels, same tow ball.
   function motorCar(ctx) {
-    ctx.moveTo(0, -26);
-    ctx.lineTo(2, -56);
-    ctx.lineTo(16, -66);
-    ctx.lineTo(92, -74);
-    ctx.lineTo(128, -112);
-    ctx.lineTo(236, -114);
-    ctx.lineTo(282, -80);
-    ctx.lineTo(300, -74);
-    ctx.lineTo(302, -30);
-    ctx.lineTo(270, -30);
-    ctx.arc(232, -30, 38, 0, Math.PI, true);
-    ctx.lineTo(100, -30);
-    ctx.arc(62, -30, 38, 0, Math.PI, true);
-    ctx.closePath();
+    nose(ctx, -67);
+    ctx.lineTo(86, -71);
+    ctx.lineTo(92, -73);
+    ctx.lineTo(122, -100);
+    ctx.quadraticCurveTo(126, -103, 134, -103);
+    ctx.lineTo(276, -102);
+    ctx.quadraticCurveTo(286, -102, 290, -96);
+    ctx.lineTo(298, -74);
+    ctx.lineTo(302, -66);
+    ctx.lineTo(302, -38);
+    under(ctx);
   }
 
+  // Coachbuilt motor home on a van cab: short bonnet, steep windscreen, a
+  // luton over the cab, a tall box behind.
   function motorHome(ctx) {
-    ctx.moveTo(0, -26);
-    ctx.lineTo(2, -58);
-    ctx.lineTo(14, -68);
-    ctx.lineTo(46, -74);
-    ctx.lineTo(68, -110);
-    ctx.lineTo(40, -116);
-    ctx.lineTo(46, -150);
-    ctx.lineTo(290, -152);
-    ctx.quadraticCurveTo(302, -152, 302, -140);
-    ctx.lineTo(302, -30);
-    ctx.lineTo(270, -30);
-    ctx.arc(232, -30, 38, 0, Math.PI, true);
-    ctx.lineTo(100, -30);
-    ctx.arc(62, -30, 38, 0, Math.PI, true);
-    ctx.closePath();
+    ctx.moveTo(6, -20);
+    ctx.lineTo(2, -30);
+    ctx.lineTo(0, -46);
+    ctx.lineTo(4, -58);
+    ctx.quadraticCurveTo(8, -64, 18, -66);
+    ctx.lineTo(40, -70);
+    ctx.lineTo(70, -108);
+    ctx.lineTo(46, -116);
+    ctx.quadraticCurveTo(30, -120, 30, -132);
+    ctx.lineTo(32, -148);
+    ctx.quadraticCurveTo(34, -160, 50, -160);
+    ctx.lineTo(290, -160);
+    ctx.quadraticCurveTo(302, -160, 302, -148);
+    ctx.lineTo(302, -38);
+    under(ctx);
   }
 
   var BODIES = { goodsVehicle: bakkie, motorCar: motorCar, motorHome: motorHome };
-  var ROOF = { goodsVehicle: -126, motorCar: -114, motorHome: -152 };   // at x = 150
+  var ROOF = { goodsVehicle: -101, motorCar: -103, motorHome: -160 };   // at x = 150
 
   function vehicleDetails(ctx, type) {
-    if (type === "motorCar") {
-      ctx.moveTo(100, -76); ctx.lineTo(130, -108); ctx.lineTo(230, -110); ctx.lineTo(268, -78); ctx.closePath();
-      ctx.moveTo(176, -76); ctx.lineTo(177, -110);
-      ctx.moveTo(100, -74); ctx.lineTo(100, -40);
-      ctx.moveTo(176, -76); ctx.lineTo(176, -40);
-      ctx.moveTo(4, -53); ctx.lineTo(16, -55);
-    } else if (type === "motorHome") {
-      ctx.moveTo(50, -76); ctx.lineTo(68, -106);
-      ctx.moveTo(110, -132); ctx.lineTo(170, -132); ctx.lineTo(170, -106); ctx.lineTo(110, -106); ctx.closePath();
-      ctx.moveTo(196, -132); ctx.lineTo(226, -132); ctx.lineTo(226, -40); ctx.lineTo(196, -40); ctx.closePath();
-      ctx.moveTo(60, -92); ctx.lineTo(302, -92);
-      ctx.moveTo(4, -55); ctx.lineTo(16, -57);
-    } else {
-      // bakkie: windows, pillar, door, bed, lamp
-      ctx.moveTo(104, -82); ctx.lineTo(136, -118); ctx.lineTo(198, -120); ctx.lineTo(201, -82); ctx.closePath();
-      ctx.moveTo(160, -82); ctx.lineTo(162, -119);
-      ctx.moveTo(100, -76); ctx.lineTo(100, -40);
-      ctx.moveTo(208, -80); ctx.lineTo(208, -36);
-      ctx.moveTo(4, -55); ctx.lineTo(16, -57);
+    // shared: headlamp, mirror, front door's leading edge, flares
+    ctx.moveTo(3, -57); ctx.lineTo(18, -61); ctx.lineTo(24, -57); ctx.lineTo(5, -52); ctx.closePath();
+    ctx.moveTo(1, -40); ctx.lineTo(10, -40);
+    if (type === "motorHome") {
+      ctx.moveTo(48, -76); ctx.lineTo(68, -102); ctx.lineTo(90, -102); ctx.lineTo(90, -76); ctx.closePath();
+      ctx.moveTo(42, -72); ctx.lineTo(44, -27);
+      ctx.moveTo(94, -106); ctx.lineTo(94, -27);
+      rrect(ctx, 36, -150, 62, -136, 3);           // luton window
+      rrect(ctx, 122, -142, 178, -114, 4);         // windows
+      rrect(ctx, 246, -142, 292, -114, 4);
+      rrect(ctx, 196, -140, 224, -34, 3);          // door
+      rrect(ctx, 202, -132, 218, -112, 2);
+      rrect(ctx, 236, -60, 280, -36, 2);           // locker
+      ctx.moveTo(96, -66); ctx.lineTo(196, -66); ctx.moveTo(224, -66); ctx.lineTo(302, -66);
+      ctx.moveTo(108, -154); ctx.lineTo(298, -154);                     // awning
+      ctx.moveTo(140, -160); ctx.lineTo(144, -168); ctx.lineTo(184, -168); ctx.lineTo(188, -160);  // aircon
+      ctx.moveTo(98, -82); ctx.lineTo(102, -88); ctx.lineTo(108, -86); ctx.lineTo(104, -80); ctx.closePath();
+      return;
     }
+    arcLine(ctx, 62, -24, 34, -2.95, -0.2);
+    arcLine(ctx, 232, -24, 34, -2.95, -0.2);
+    ctx.moveTo(96, -76); ctx.lineTo(90, -82); ctx.lineTo(98, -84); ctx.lineTo(102, -78);   // mirror
+    ctx.moveTo(92, -72); ctx.lineTo(95, -27);
+    if (type === "motorCar") {
+      ctx.moveTo(97, -75); ctx.lineTo(121, -97); ctx.lineTo(166, -98); ctx.lineTo(166, -75); ctx.closePath();
+      ctx.moveTo(171, -75); ctx.lineTo(171, -98); ctx.lineTo(220, -98); ctx.lineTo(222, -75); ctx.closePath();
+      ctx.moveTo(227, -76); ctx.lineTo(227, -98); ctx.lineTo(274, -98); ctx.lineTo(282, -94); ctx.lineTo(288, -76); ctx.closePath();
+      ctx.moveTo(168, -100); ctx.lineTo(168, -27);
+      ctx.moveTo(224, -76); ctx.lineTo(224, -50); ctx.lineTo(206, -27);
+      ctx.moveTo(140, -103); ctx.lineTo(144, -108); ctx.lineTo(268, -108); ctx.lineTo(272, -102);  // roof rails
+      ctx.moveTo(152, -68); ctx.lineTo(160, -68); ctx.moveTo(206, -68); ctx.lineTo(214, -68);
+      ctx.moveTo(298, -70); ctx.lineTo(302, -70); ctx.lineTo(302, -54); ctx.lineTo(299, -54);       // tail lamp
+      ctx.moveTo(100, -21); ctx.lineTo(198, -21);
+      return;
+    }
+    // bakkie: two windows, B-pillar, door shuts, handles, step, tailgate, sports bar
+    ctx.moveTo(97, -74); ctx.lineTo(119, -96); ctx.quadraticCurveTo(122, -98, 128, -98); ctx.lineTo(164, -98); ctx.lineTo(164, -74); ctx.closePath();
+    ctx.moveTo(169, -74); ctx.lineTo(169, -98); ctx.lineTo(198, -98); ctx.quadraticCurveTo(204, -98, 204, -93); ctx.lineTo(206, -74); ctx.closePath();
+    ctx.moveTo(166, -101); ctx.lineTo(166, -27);
+    ctx.moveTo(208, -72); ctx.lineTo(206, -27);
+    ctx.moveTo(150, -67); ctx.lineTo(158, -67); ctx.moveTo(192, -67); ctx.lineTo(200, -67);
+    ctx.moveTo(100, -21); ctx.lineTo(198, -21);
+    ctx.moveTo(296, -66); ctx.lineTo(296, -38);
+    ctx.moveTo(299, -64); ctx.lineTo(302, -64); ctx.lineTo(302, -50); ctx.lineTo(299, -50);
+    ctx.moveTo(214, -60); ctx.lineTo(296, -60);
+    ctx.moveTo(222, -69); ctx.lineTo(228, -90); ctx.lineTo(254, -90); ctx.lineTo(260, -69);
+  }
+
+  // Tandem-axle off-road caravan: a tall box with a chamfered stone guard at
+  // the front, high off the ground on its chassis.
+  function caravan(ctx) {
+    ctx.moveTo(394, -50);
+    ctx.lineTo(386, -72);
+    ctx.lineTo(386, -130);
+    ctx.quadraticCurveTo(386, -146, 402, -146);
+    ctx.lineTo(584, -146);
+    ctx.quadraticCurveTo(598, -146, 598, -132);
+    ctx.lineTo(598, -50);
+    ctx.closePath();
   }
 
   function caravanDetails(ctx) {
-    // window, door, stripe
-    ctx.moveTo(424, -118); ctx.lineTo(474, -118); ctx.lineTo(474, -92); ctx.lineTo(424, -92); ctx.closePath();
-    ctx.moveTo(522, -118); ctx.lineTo(560, -118); ctx.lineTo(560, -40); ctx.lineTo(522, -40); ctx.closePath();
-    ctx.moveTo(392, -62); ctx.lineTo(600, -62);
+    ctx.moveTo(386, -72); ctx.lineTo(598, -72);                 // stone guard / checker plate line
+    rrect(ctx, 400, -141, 590, -135, 2);                        // awning
+    rrect(ctx, 402, -128, 462, -100, 5);                        // windows
+    rrect(ctx, 562, -128, 590, -106, 4);
+    rrect(ctx, 520, -128, 552, -54, 3);                         // door
+    rrect(ctx, 527, -121, 545, -101, 2);
+    ctx.moveTo(546, -92); ctx.lineTo(546, -84);
+    rrect(ctx, 400, -96, 448, -76, 2);                          // kitchen hatch
+    rrect(ctx, 458, -96, 508, -76, 2);                          // locker
+    ctx.moveTo(444, -50); ctx.quadraticCurveTo(448, -60, 460, -60); ctx.lineTo(542, -60); ctx.quadraticCurveTo(554, -60, 558, -50);  // mudguard
+    ctx.moveTo(593, -66); ctx.lineTo(598, -66); ctx.lineTo(598, -56); ctx.lineTo(593, -56);   // tail lamp
+    ctx.moveTo(414, -146); ctx.lineTo(416, -151); ctx.lineTo(500, -151); ctx.lineTo(502, -146); // solar panel
+    ctx.moveTo(394, -50); ctx.lineTo(395, -40);                 // corner steadies
+    ctx.moveTo(594, -50); ctx.lineTo(594, -40);
+  }
+
+  // The storage box on the A-frame.
+  function frontBox(ctx) {
+    ctx.moveTo(360, -44);
+    ctx.lineTo(360, -70);
+    ctx.lineTo(366, -78);
+    ctx.lineTo(382, -78);
+    ctx.lineTo(382, -44);
+    ctx.closePath();
   }
 
   // ------------------------------------------------------------ the rig in 3D
@@ -153,7 +247,7 @@
   // above is recorded as points, given a width, and seen through a camera that
   // can turn (yaw) and look down a little (pitch). Near side is z < 0.
   var TAU = Math.PI * 2;
-  var HALF_WIDTH = { goodsVehicle: 52, motorCar: 50, motorHome: 58 }, CARAVAN_HALF = 60;
+  var HALF_WIDTH = { goodsVehicle: 52, motorCar: 52, motorHome: 58 }, CARAVAN_HALF = 60, BOX_HALF = 34;
 
   // Stands in for a canvas context and keeps the points of what's drawn on it.
   function Rec() { this.lines = []; this.cur = null; }
@@ -196,7 +290,7 @@
   function modelFor(type) {
     if (!MODELS[type]) {
       MODELS[type] = type === "caravan"
-        ? { outline: record(caravan), details: record(caravanDetails) }
+        ? { outline: record(caravan), details: record(caravanDetails), box: record(frontBox) }
         : { outline: record(BODIES[type]), details: record(vehicleDetails, type) };
     }
     return MODELS[type];
@@ -437,10 +531,11 @@
   // where ci gives the palette index for each part. The caller flushes.
   function rig3d(ctx, sc, s, o) {
     var t = o.time, ci = o.ci, hw = HALF_WIDTH[o.type], body = modelFor(o.type);
-    var lf = o.moving ? bump(t) : 0, lr = o.moving ? bump(t - 1.21) : 0, lt = o.moving ? bump(t - 3.13) : 0;
+    var lf = o.moving ? bump(t) : 0, lr = o.moving ? bump(t - 1.21) : 0;
+    var lt = o.moving ? bump(t - 3.13) : 0, lt2 = o.moving ? bump(t - 3.46) : 0;
     var rise = -lf * 0.8, lean = (-(lr - lf) * 0.8) / 170;
-    var ball = rise + (334 - 62) * lean;
-    var spin = o.moving ? -t * 5 : 0, shift = o.moving ? t * 12 : 0;
+    var ball = rise + (BALL.x - 62) * lean;
+    var spin = o.moving ? -t * 6 : 0, shift = o.moving ? t * 12 : 0;
 
     sc.body(62, rise, lean);
     fillFace(ctx, sc, s, body.outline, -hw, sc.palette[ci.vehicle], shift);
@@ -449,28 +544,43 @@
     sc.polys(body.details, -hw, ci.vehicle, 0.6);
     sc.polys(body.details, hw, ci.vehicle, 0.14);
     if (o.trailer) {
-      sc.seg(302, -36, 0, 330, -36, 0, ci.towball, 0.95);
-      sc.ring(334, -40, 0, 4.5, 10, ci.towball, 0.95);
+      // tow bar: receiver under the bumper, drop plate, ball
+      sc.seg(296, -27, 0, 326, -27, 0, ci.towball, 0.95);
+      sc.seg(326, -27, 0, 330, -30, 0, ci.towball, 0.95);
+      sc.ring(BALL.x, BALL.y, 0, 4.5, 10, ci.towball, 0.95);
 
-      var van = modelFor("caravan");
-      sc.body(334, ball, (-lt * 0.8 - ball) / 166);
+      var van = modelFor("caravan"), rail = 36, cy = -44;
+      sc.body(BALL.x, ball, (-(lt + lt2) * 0.4 - ball) / 167);
       fillFace(ctx, sc, s, van.outline, -CARAVAN_HALF, sc.palette[ci.trailer], shift);
       sc.extrude(van.outline, CARAVAN_HALF, ci.trailer, 0.9, 0.3, 0.42);
       sc.polys(van.details, -CARAVAN_HALF, ci.trailer, 0.6);
       sc.polys(van.details, CARAVAN_HALF, ci.trailer, 0.14);
-      // A-frame drawbar and jockey wheel
-      sc.seg(334, -40, 0, 392, -38, -44, ci.towball, 0.85);
-      sc.seg(334, -40, 0, 392, -38, 44, ci.towball, 0.6);
-      sc.seg(372, -39, 0, 372, -15, 0, ci.towball, 0.8);
-      sc.ring(372, -10, 0, 5, 10, ci.towball, 0.8);
+      sc.extrude(van.box, BOX_HALF, ci.trailer, 0.75, 0.25, 0.35);
+      // A-frame drawbar into the chassis rails, cross members, jockey wheel
+      sc.seg(BALL.x, BALL.y, 0, 388, cy, -rail, ci.towball, 0.85);
+      sc.seg(BALL.x, BALL.y, 0, 388, cy, rail, ci.towball, 0.6);
+      sc.seg(388, cy, -rail, 598, cy, -rail, ci.trailer, 0.7);
+      sc.seg(388, cy, rail, 598, cy, rail, ci.trailer, 0.3);
+      [388, 456, 546, 598].forEach(function (x) { sc.seg(x, cy, -rail, x, cy, rail, ci.trailer, 0.3); });
+      sc.seg(354, -40, -10, 354, -14, -10, ci.towball, 0.8);
+      sc.ring(354, -8, -10, 6, 10, ci.towball, 0.8);
+      // spare wheel on the back wall
+      var sx = 600, sy = -96, sr = 22, n = 18;
+      for (var k = 0; k < n; k++) {
+        var a0 = (k / n) * TAU, a1 = ((k + 1) / n) * TAU;
+        sc.seg(sx + 10, sy + Math.cos(a0) * sr, Math.sin(a0) * sr, sx + 10, sy + Math.cos(a1) * sr, Math.sin(a1) * sr, ci.trailer, 0.75);
+        sc.seg(sx, sy + Math.cos(a0) * sr, Math.sin(a0) * sr, sx, sy + Math.cos(a1) * sr, Math.sin(a1) * sr, ci.trailer, 0.3);
+        sc.seg(sx + 10, sy + Math.cos(a0) * 9, Math.sin(a0) * 9, sx + 10, sy + Math.cos(a1) * 9, Math.sin(a1) * 9, ci.trailer, 0.6);
+        if (k % 3 === 0) sc.seg(sx, sy + Math.cos(a0) * sr, Math.sin(a0) * sr, sx + 10, sy + Math.cos(a0) * sr, Math.sin(a0) * sr, ci.trailer, 0.4);
+      }
     }
 
     sc.body();
-    [[WHEELS[0], hw, lf, ci.front], [WHEELS[1], hw, lr, ci.rear], [WHEELS[2], CARAVAN_HALF, lt, ci.trailerAxles]].forEach(function (q, i) {
-      if (i === 2 && !o.trailer) return;
+    [[WHEELS[0], hw, lf, ci.front], [WHEELS[1], hw, lr, ci.rear], [WHEELS[2], CARAVAN_HALF, lt, ci.trailerAxles], [WHEELS[3], CARAVAN_HALF, lt2, ci.trailerAxles]].forEach(function (q, i) {
+      if (i >= 2 && !o.trailer) return;
       var w = q[0], out = q[1] - 3;
-      sc.wheel(w.x, w.r, -out, -out + 17, q[2], spin, q[3], 0.9);
-      sc.wheel(w.x, w.r, out, out - 17, q[2], spin, q[3], 0.3);
+      sc.wheel(w.x, w.r, -out, -out + 17, q[2], spin * (24 / w.r), q[3], 0.9);
+      sc.wheel(w.x, w.r, out, out - 17, q[2], spin * (24 / w.r), q[3], 0.3);
     });
   }
 
@@ -513,7 +623,7 @@
     sc.palette = [NEUTRAL];
     var CI = { vehicle: 0, towball: 0, trailer: 0, front: 0, rear: 0, trailerAxles: 0 };
     var TAG_Z = [-49, -49, 0, -57];
-    var REAR_TYRES = [[232, -49], [232, 49], [500, -57], [500, 57]];
+    var REAR_TYRES = [[232, -49], [232, 49], [524, -57], [524, 57]];
     var wind = makeMotes(12);
 
     function frame(t) {
@@ -700,7 +810,7 @@
   function makeRigLive(label) {
     var canvas = null, ctx = null, sc = null, data = null, shown = {};
     var LIVE_CI = { vehicle: 0, towball: 1, trailer: 2, front: 3, rear: 4, trailerAxles: 5 };
-    var REAR_TYRES = [[232, -49], [232, 49], [500, -57], [500, 57]];
+    var REAR_TYRES = [[232, -49], [232, 49], [524, -57], [524, 57]];
     var motes = makeMotes(24), wind = makeMotes(10);
     var w = 0, h = 0, s = 1, running = false, visible = false, raf = 0, last = 0;
 
@@ -737,12 +847,12 @@
     function items(d, type) {
       var list = [{ key: "vehicle", x: 150, top: true, name: "VEHICLE", p: d.vehicle, kind: "mass", to: ROOF[type] }];
       if (d.trailerCount) {
-        list.push({ key: "towball", x: 334, top: true, name: "TOW BALL", p: d.towball, kind: "towball", to: -50 });
-        list.push({ key: "trailer", x: 518, top: true, name: d.trailerCount > 1 ? d.trailerCount + " TRAILERS" : "TRAILER", p: d.trailer, kind: "mass", to: -148 });
+        list.push({ key: "towball", x: BALL.x, top: true, name: "TOW BALL", p: d.towball, kind: "towball", to: -50 });
+        list.push({ key: "trailer", x: 518, top: true, name: d.trailerCount > 1 ? d.trailerCount + " TRAILERS" : "TRAILER", p: d.trailer, kind: "mass", to: -152 });
       }
       list.push({ key: "front", x: 62, name: "FRONT AXLE", p: d.front, kind: "axle" });
       list.push({ key: "rear", x: 232, name: "REAR AXLE", p: d.rear, kind: "axle" });
-      if (d.trailerCount) list.push({ key: "trailerAxles", x: 500, name: "TRAILER AXLE", p: d.trailerAxles, kind: "axle" });
+      if (d.trailerCount) list.push({ key: "trailerAxles", x: 501, name: "TRAILER AXLE", p: d.trailerAxles, kind: "axle" });
       if (d.combined) list.push({ key: "combined", name: "WHOLE RIG", p: d.combined, kind: "mass", bar: true });
       list.forEach(function (it) { it.t = tone(it.p, it.kind); });
       return list;
